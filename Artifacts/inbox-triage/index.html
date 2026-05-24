@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Inbox Triage",
+  "schemaVersion": 1,
+  "description": "Pagina di smistamento della posta in arrivo da Gmail (chrys.daglio@gmail.com). Mostra 50 email non lette, classificate per priorità: urgenti, da gestire, ordini Amazon, recensioni, promo e altro. Ogni sezione con azioni estratte e raggruppate per mittente.",
+  "mcpTools": [
+    "mcp__238eabe6-736b-4e17-823d-d54d807b3292__search_threads"
+  ],
+  "mcpServerNames": [
+    "Gmail"
+  ]
+}
+</script>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📬 Smistamento Posta</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f4f0;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111;
+  }
+  .header-left .subtitle {
+    font-size: 13px;
+    color: #666;
+    margin-top: 2px;
+  }
+
+  .stats-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1.5px solid;
+  }
+  .stat-pill.urgent { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+  .stat-pill.action { background: #fff7ed; border-color: #fdba74; color: #c2410c; }
+  .stat-pill.info   { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+  .stat-pill.promo  { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+
+  .filter-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: all 0.15s;
+    background: #fff;
+    color: #555;
+    border-color: #e2e8f0;
+  }
+  .tab:hover { border-color: #94a3b8; color: #111; }
+  .tab.active { background: #111; color: #fff; border-color: #111; }
+
+  .section {
+    margin-bottom: 28px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #888;
+  }
+
+  .section-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .badge-red   { background: #fef2f2; color: #b91c1c; }
+  .badge-orange{ background: #fff7ed; color: #c2410c; }
+  .badge-blue  { background: #eff6ff; color: #1d4ed8; }
+  .badge-gray  { background: #f1f5f9; color: #475569; }
+  .badge-green { background: #f0fdf4; color: #15803d; }
+
+  .cards-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    border: 1.5px solid #e8e8e8;
+    padding: 14px 16px;
+    transition: box-shadow 0.15s, border-color 0.15s;
+    cursor: default;
+  }
+  .card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.07); border-color: #ccc; }
+
+  .card.urgent { border-left: 4px solid #ef4444; }
+  .card.action { border-left: 4px solid #f97316; }
+  .card.order  { border-left: 4px solid #3b82f6; }
+  .card.review { border-left: 4px solid #8b5cf6; }
+  .card.promo  { border-left: 4px solid #d1d5db; }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .sender-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  .card-body { flex: 1; min-width: 0; }
+
+  .card-sender {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .card-email {
+    font-size: 11px;
+    color: #999;
+    font-weight: 400;
+  }
+
+  .card-subject {
+    font-size: 13px;
+    color: #444;
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-date {
+    font-size: 11px;
+    color: #aaa;
+    margin-top: 2px;
+  }
+
+  .actions-list {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .action-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12.5px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #fafafa;
+    border: 1px solid #f0f0f0;
+    line-height: 1.4;
+  }
+
+  .action-item.urgent { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+  .action-item.warn   { background: #fff7ed; border-color: #fed7aa; color: #7c2d12; }
+  .action-item.info   { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+  .action-item.green  { background: #f0fdf4; border-color: #bbf7d0; color: #14532d; }
+  .action-item.purple { background: #faf5ff; border-color: #ddd6fe; color: #4c1d95; }
+
+  .action-icon { font-size: 14px; flex-shrink: 0; margin-top: 0px; }
+
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    vertical-align: middle;
+  }
+  .tag-red    { background: #fef2f2; color: #b91c1c; }
+  .tag-orange { background: #fff7ed; color: #c2410c; }
+  .tag-blue   { background: #eff6ff; color: #1d4ed8; }
+  .tag-purple { background: #faf5ff; color: #6d28d9; }
+  .tag-green  { background: #f0fdf4; color: #15803d; }
+  .tag-gray   { background: #f1f5f9; color: #475569; }
+
+  .multi-emails {
+    font-size: 11.5px;
+    color: #777;
+    margin-top: 4px;
+    padding-left: 2px;
+  }
+  .multi-emails ul { list-style: none; padding: 0; }
+  .multi-emails li::before { content: "· "; color: #bbb; }
+
+  .hidden { display: none !important; }
+
+  .section-divider {
+    height: 1px;
+    background: #eee;
+    margin: 4px 0 16px 0;
+  }
+
+  .refresh-btn {
+    font-size: 12px;
+    color: #666;
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .refresh-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+
+  .timestamp {
+    font-size: 11px;
+    color: #aaa;
+    margin-top: 4px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px;
+    color: #aaa;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>📬 Smistamento Posta</h1>
+    <div class="subtitle">Gmail · chrys.daglio@gmail.com</div>
+    <div class="timestamp" id="lastUpdate"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+    <div class="stats-bar">
+      <div class="stat-pill urgent">🔴 2 urgenti</div>
+      <div class="stat-pill action">🟠 5 da gestire</div>
+      <div class="stat-pill info">📦 9 ordini</div>
+      <div class="stat-pill promo">📰 17 promo</div>
+    </div>
+    <button class="refresh-btn" onclick="location.reload()">↻ Aggiorna</button>
+  </div>
+</header>
+
+<div class="filter-tabs">
+  <button class="tab active" onclick="filterAll(this)">Tutto (50)</button>
+  <button class="tab" onclick="filterSection(this,'urgent')">🔴 Urgente (2)</button>
+  <button class="tab" onclick="filterSection(this,'manage')">🟠 Da gestire (5)</button>
+  <button class="tab" onclick="filterSection(this,'orders')">📦 Ordini (9)</button>
+  <button class="tab" onclick="filterSection(this,'reviews')">⭐ Recensioni (5)</button>
+  <button class="tab" onclick="filterSection(this,'promo')">📰 Promo (17)</button>
+  <button class="tab" onclick="filterSection(this,'other')">💼 Altro (5)</button>
+</div>
+
+<!-- ============ URGENTE ============ -->
+<div class="section" data-section="urgent" id="sec-urgent">
+  <div class="section-header">
+    <span class="section-title">🔴 Urgente — Azione immediata</span>
+    <span class="section-badge badge-red">2</span>
+  </div>
+  <div class="cards-grid">
+
+    <!-- PayPal reclamo -->
+    <div class="card urgent">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fef2f2;color:#b91c1c;">⚠️</div>
+        <div class="card-body">
+          <div class="card-sender">
+            Google Calendar (promemoria urgente)
+            <span class="tag tag-red">OGGI</span>
+          </div>
+          <div class="card-subject">⚠️ PayPal – Follow up reclamo PP-R-MIV-622223201 (UNice $191,77)</div>
+          <div class="card-date">Notifica per sab 23 maggio 2026 · 07:00</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item urgent">
+          <span class="action-icon">🚨</span>
+          <span>Se PayPal <strong>non ha risposto</strong> al reclamo inviato il 13 maggio → procedere immediatamente con la segnalazione all'<strong>ABF (Arbitro Bancario Finanziario)</strong></span>
+        </div>
+        <div class="action-item warn">
+          <span class="action-icon">📋</span>
+          <span>Reclamo: <strong>PP-R-MIV-622223201</strong> · Importo contestato: <strong>$191,77 (UNice)</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Apple iCloud accesso sospetto -->
+    <div class="card urgent">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f1f5f9;color:#111;">🍎</div>
+        <div class="card-body">
+          <div class="card-sender">
+            Apple
+            <span class="tag tag-red">VERIFICA</span>
+          </div>
+          <div class="card-email">noreply@email.apple.com</div>
+          <div class="card-subject">Il tuo Apple Account è stato usato per accedere a iCloud su un MacBook Neo</div>
+          <div class="card-date">22 maggio 2026 · 08:53 PDT</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item urgent">
+          <span class="action-icon">🔐</span>
+          <span>Verifica se <strong>eri tu</strong> ad accedere a iCloud da un MacBook Neo il 22 maggio alle 08:53 PDT. Se non riconosci l'accesso → cambia subito la password Apple ID</span>
+        </div>
+        <div class="action-item info">
+          <span class="action-icon">ℹ️</span>
+          <span>Controlla i dispositivi attendibili in <strong>Impostazioni → Apple ID → Dispositivi</strong></span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ DA GESTIRE ============ -->
+<div class="section" data-section="manage" id="sec-manage">
+  <div class="section-header">
+    <span class="section-title">🟠 Da gestire</span>
+    <span class="section-badge badge-orange">5</span>
+  </div>
+  <div class="cards-grid">
+
+    <!-- PayPal pagamento rata -->
+    <div class="card action">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#e0f2fe;color:#0369a1;">💳</div>
+        <div class="card-body">
+          <div class="card-sender">
+            PayPal
+            <span class="tag tag-orange">PROSSIMA SCADENZA</span>
+          </div>
+          <div class="card-email">assistenza@paypal.it</div>
+          <div class="card-subject">La scadenza del pagamento PayPal Paga in 3 rate si sta avvicinando</div>
+          <div class="card-date">22 maggio 2026</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item warn">
+          <span class="action-icon">💳</span>
+          <span>Prossima rata <strong>Paga in 3</strong> di <strong>278,81 €</strong> in scadenza a breve · Verifica che il metodo di pagamento sia attivo</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Poste Italiane ritiro reso -->
+    <div class="card action">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fef9c3;color:#854d0e;">📮</div>
+        <div class="card-body">
+          <div class="card-sender">
+            Poste Italiane
+            <span class="tag tag-orange">26 MAGGIO</span>
+          </div>
+          <div class="card-email">re-mail@posteitaliane.it</div>
+          <div class="card-subject">Richiesta Ritiro Amazon.it – cod. DwvsmjJ8RRMA</div>
+          <div class="card-date">22 maggio 2026</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item warn">
+          <span class="action-icon">📦</span>
+          <span>Il corriere Poste Italiane verrà a ritirare il reso Amazon il <strong>26 maggio 2026</strong> da <strong>Quart, Aosta</strong> · Essere disponibile per la consegna</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Amazon rimborso ESR iPad -->
+    <div class="card action">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f0fdf4;color:#15803d;">💰</div>
+        <div class="card-body">
+          <div class="card-sender">
+            Amazon Resi
+            <span class="tag tag-green">RIMBORSO IN ARRIVO</span>
+          </div>
+          <div class="card-email">resi@amazon.it</div>
+          <div class="card-subject">Rimborso ESR Custodia per iPad Air 13</div>
+          <div class="card-date">21 maggio 2026</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item green">
+          <span class="action-icon">✅</span>
+          <span>Rimborso di <strong>156,20 €</strong> in arrivo sulla Visa entro il <strong>30 maggio 2026</strong> · Nessuna azione richiesta, solo monitorare</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Amazon reso elago confermato -->
+    <div class="card action">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f0fdf4;color:#15803d;">🔄</div>
+        <div class="card-body">
+          <div class="card-sender">
+            Amazon Resi
+            <span class="tag tag-blue">RESO CONFERMATO</span>
+          </div>
+          <div class="card-email">resi@amazon.it</div>
+          <div class="card-subject">Il tuo reso di elago Cover Magnetica</div>
+          <div class="card-date">22 maggio 2026</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item green">
+          <span class="action-icon">✅</span>
+          <span>Reso confermato · Il rimborso sarà emesso <strong>entro 14 giorni</strong> dal ritiro del pacco</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MediaMarkt CH ordine spedito -->
+    <div class="card action">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fef2f2;color:#b91c1c;">🛒</div>
+        <div class="card-body">
+          <div class="card-sender">
+            MediaMarkt Svizzera
+            <span class="tag tag-blue">SPEDITO</span>
+          </div>
+          <div class="card-email">bestellung@mediamarkt.ch</div>
+          <div class="card-subject">Votre commande est en route (312490473)</div>
+          <div class="card-date">22 maggio 2026</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item info">
+          <span class="action-icon">📦</span>
+          <span>Ordine <strong>#312490473</strong> spedito da MediaMarkt CH · Controlla email per il link di tracking (fattura allegata)</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ ORDINI AMAZON ============ -->
+<div class="section" data-section="orders" id="sec-orders">
+  <div class="section-header">
+    <span class="section-title">📦 Ordini e Spedizioni Amazon</span>
+    <span class="section-badge badge-blue">9 email</span>
+  </div>
+  <div class="cards-grid">
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fff7ed;color:#c2410c;">📦</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — elago Cover Magnetica <span class="tag tag-blue">SPEDITO</span></div>
+          <div class="card-date">23 mag · conferma-spedizione@amazon.it</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item info"><span class="action-icon">🚚</span><span>Spedito oggi 23 maggio · Attesa consegna nei prossimi giorni</span></div>
+      </div>
+    </div>
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#eff6ff;color:#1d4ed8;">🔵</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — Univis Bio Soluzione Unica <span class="tag tag-green">IN CONSEGNA</span></div>
+          <div class="card-date">21 mag · spedito 21 mag · ordinato 20 mag</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item info"><span class="action-icon">👁️</span><span>In consegna (spedito 21 mag, ordinato 20 mag)</span></div>
+      </div>
+    </div>
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#eff6ff;color:#1d4ed8;">🔵</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — TAURI Cover iPhone <span class="tag tag-green">IN CONSEGNA</span></div>
+          <div class="card-date">21 mag · spedito 20 mag · ordinato 19 mag</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item info"><span class="action-icon">👁️</span><span>In consegna (spedito 20 mag, ordinato 19 mag)</span></div>
+      </div>
+    </div>
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f0fdf4;color:#15803d;">✅</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — Ordine #405-5479224 <span class="tag tag-gray">CONSEGNATO</span></div>
+          <div class="card-date">19 mag · order-update@amazon.it</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f0fdf4;color:#15803d;">✅</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — 4 articoli ritirati al punto di ritiro <span class="tag tag-gray">RITIRATO</span></div>
+          <div class="card-date">19 mag · pickup-point@amazon.it</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#eff6ff;color:#1d4ed8;">🔵</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — SCHWARZKOPF Spray 200mm <span class="tag tag-green">IN CONSEGNA</span></div>
+          <div class="card-date">19 mag · shipment-tracking@amazon.it</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f0fdf4;color:#15803d;">✅</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — Ordine #405-9772165 <span class="tag tag-gray">CONSEGNATO</span></div>
+          <div class="card-date">18 mag · order-update@amazon.it</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#eff6ff;color:#1d4ed8;">🔵</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — XIHIRCD Linguetta <span class="tag tag-green">IN CONSEGNA</span></div>
+          <div class="card-date">18 mag · shipment-tracking@amazon.it</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card order">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f0fdf4;color:#15803d;">✅</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon.it — elago Cover Magnetica ordinata <span class="tag tag-gray">CONFERMATO</span></div>
+          <div class="card-date">22 mag · conferma-ordine@amazon.it</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ RECENSIONI ============ -->
+<div class="section" data-section="reviews" id="sec-reviews">
+  <div class="section-header">
+    <span class="section-title">⭐ Recensioni & Feedback richiesti</span>
+    <span class="section-badge badge-purple">5</span>
+  </div>
+  <div class="cards-grid">
+
+    <div class="card review">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#faf5ff;color:#7c3aed;">⭐</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon — Recensione Extenda Bond Walker Tape</div>
+          <div class="card-email">customer-reviews-messages@amazon.it · 20 mag</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item purple"><span class="action-icon">✍️</span><span>Puoi lasciare una recensione su Amazon se vuoi</span></div>
+      </div>
+    </div>
+
+    <div class="card review">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#faf5ff;color:#7c3aed;">⭐</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon — Recensione ordine Eleganticy_ EU Store</div>
+          <div class="card-email">no-reply@amazon.it · 22 mag</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item purple"><span class="action-icon">✍️</span><span>Il venditore chiede di recensire il tuo acquisto recente</span></div>
+      </div>
+    </div>
+
+    <div class="card review">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#faf5ff;color:#7c3aed;">⭐</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon — Recensione ordine elago IT ufficiale</div>
+          <div class="card-email">no-reply@amazon.it · 19 mag</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card review">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#faf5ff;color:#7c3aed;">💬</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon Assistenza Clienti — Feedback 1</div>
+          <div class="card-email">cs-reply@amazon.it · 20 mag</div>
+          <div class="card-subject">Il suo quesito ad Amazon.it (valuta il servizio)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card review">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#faf5ff;color:#7c3aed;">💬</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon Assistenza Clienti — Feedback 2 (Donia)</div>
+          <div class="card-email">cs-reply@amazon.it · 19 mag</div>
+          <div class="card-subject">Il suo quesito ad Amazon.it (Donia del servizio clienti)</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ ALTRO / BUSINESS ============ -->
+<div class="section" data-section="other" id="sec-other">
+  <div class="section-header">
+    <span class="section-title">💼 Altro & Account</span>
+    <span class="section-badge badge-blue">5</span>
+  </div>
+  <div class="cards-grid">
+
+    <div class="card action">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fef9c3;color:#713f12;">⚡</div>
+        <div class="card-body">
+          <div class="card-sender">Zapier <span class="tag tag-orange">ZAP IN PAUSA</span></div>
+          <div class="card-email">alerts@mail.zapier.com · 20 mag</div>
+          <div class="card-subject">1 of your Zaps was paused</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item warn"><span class="action-icon">⚡</span><span>Uno Zap è stato messo in pausa automaticamente · <strong>Entra in Zapier e riattivalo</strong></span></div>
+      </div>
+    </div>
+
+    <div class="card action">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fef9c3;color:#713f12;">⏰</div>
+        <div class="card-body">
+          <div class="card-sender">Zapier <span class="tag tag-orange">TRIAL SCADUTO</span></div>
+          <div class="card-email">learn@send.zapier.com · 19 mag</div>
+          <div class="card-subject">Your Zapier trial has ended</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item warn"><span class="action-icon">⏰</span><span>Il trial di Zapier è scaduto · Valuta se fare l'upgrade al piano a pagamento</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#e0f2fe;color:#0369a1;">🎮</div>
+        <div class="card-body">
+          <div class="card-sender">EA Games <span class="tag tag-gray">NUOVO ACCOUNT</span></div>
+          <div class="card-email">EA@e.ea.com · 23 mag</div>
+          <div class="card-subject">Ti diamo il benvenuto nel tuo account EA + Codice verifica 114057</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item info"><span class="action-icon">ℹ️</span><span>Account EA creato + codice di verifica inviato. Se non eri tu → contatta EA Support immediatamente</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f5f3ff;color:#6d28d9;">🏋️</div>
+        <div class="card-body">
+          <div class="card-sender">6PUNTO9 (Fitness)</div>
+          <div class="card-email">info@6punto9.com · 22 mag</div>
+          <div class="card-subject">È arrivato il momento di dirtelo: STOP</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item info"><span class="action-icon">📖</span><span>Annuncio importante da 6PUNTO9 · Leggi l'email (il camp ha iniziato nel 1998)</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fef2f2;color:#b91c1c;">🤝</div>
+        <div class="card-body">
+          <div class="card-sender">Superprof / Ripetizioni.it</div>
+          <div class="card-email">ciao@superprof.com · 22 mag</div>
+          <div class="card-subject">Ripetizioni + Superprof = ❤️ — fusione delle piattaforme</div>
+        </div>
+      </div>
+      <div class="actions-list">
+        <div class="action-item info"><span class="action-icon">ℹ️</span><span>Ripetizioni.it e Superprof si uniscono · Il tuo profilo viene migrato automaticamente</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ PROMO / NEWSLETTER ============ -->
+<div class="section" data-section="promo" id="sec-promo">
+  <div class="section-header">
+    <span class="section-title">📰 Promozioni & Newsletter</span>
+    <span class="section-badge badge-gray">17</span>
+  </div>
+  <div class="cards-grid">
+
+    <div class="card promo">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f1f5f9;color:#64748b;">💰</div>
+        <div class="card-body">
+          <div class="card-sender">Satispay <span class="tag tag-gray">3 email</span></div>
+          <div class="card-email">no-reply@marketing.satispay.com</div>
+          <div class="multi-emails"><ul>
+            <li>Il Salvadanaio al 2,19% 📈 (22 mag)</li>
+            <li>3 rate, 0 rinunce 😎 (21 mag)</li>
+            <li>100€ per te + zero commissioni negozio 🎁 (19 mag)</li>
+          </ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card promo">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f1f5f9;color:#64748b;">🛒</div>
+        <div class="card-body">
+          <div class="card-sender">Amazon Promozioni <span class="tag tag-gray">6 email</span></div>
+          <div class="card-email">promotion-it@amazon.it · no-reply@business.amazon.it</div>
+          <div class="multi-emails"><ul>
+            <li>HUAWEI WATCH FIT 5 series – sconto fino a €60 (21 mag)</li>
+            <li>"Abbiamo trovato qualcosa che potrebbe piacerti" (3×)</li>
+            <li>Made in Italy Days – ultimi giorni (18 mag)</li>
+            <li>Offerte settimana dei prodotti quotidiani (19 mag)</li>
+            <li>Amazon Business Prime (21 mag)</li>
+          </ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card promo">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f1f5f9;color:#64748b;">⚡</div>
+        <div class="card-body">
+          <div class="card-sender">Zapier Marketing <span class="tag tag-gray">2 email</span></div>
+          <div class="card-email">learn@send.zapier.com · hello@send.zapier.com</div>
+          <div class="multi-emails"><ul>
+            <li>Automation ideas for Google Sheets (22 mag)</li>
+            <li>Automate your LinkedIn Ads (20 mag)</li>
+          </ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card promo">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fce7f3;color:#9d174d;">👗</div>
+        <div class="card-body">
+          <div class="card-sender">Tezenis</div>
+          <div class="card-email">newsletter@email-tezenis.com · 21 mag</div>
+          <div class="card-subject">Festival Mode: On 💫🎵</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card promo">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#fce7f3;color:#9d174d;">👗</div>
+        <div class="card-body">
+          <div class="card-sender">H&M</div>
+          <div class="card-email">newsletter@email.hm.com · 21 mag</div>
+          <div class="card-subject">Nouveauté : H&M Studio Resort</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card promo">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f1f5f9;color:#64748b;">🏪</div>
+        <div class="card-body">
+          <div class="card-sender">Action <span class="tag tag-gray">2 email</span></div>
+          <div class="card-email">info@newsletters.action.com</div>
+          <div class="multi-emails"><ul>
+            <li>🚨 Allarme barbecue! (22 mag)</li>
+            <li>Promo della settimana da merc 20 mag (19 mag)</li>
+          </ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card promo">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f1f5f9;color:#64748b;">👟</div>
+        <div class="card-body">
+          <div class="card-sender">Etnies</div>
+          <div class="card-email">stories@etnies.com · 19 mag</div>
+          <div class="card-subject">Here's Your Welcome Gift! (codice sconto)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card promo">
+      <div class="card-top">
+        <div class="sender-avatar" style="background:#f1f5f9;color:#64748b;">🤖</div>
+        <div class="card-body">
+          <div class="card-sender">Claude / Anthropic</div>
+          <div class="card-email">no-reply@email.claude.com · 18 mag</div>
+          <div class="card-subject">Tips to get the most out of Claude Code</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Timestamp
+  document.getElementById('lastUpdate').textContent =
+    'Aggiornato: ' + new Date().toLocaleString('it-IT', {
+      day:'2-digit', month:'short', year:'numeric',
+      hour:'2-digit', minute:'2-digit'
+    });
+
+  function filterAll(btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('hidden'));
+  }
+
+  function filterSection(btn, sectionName) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.section').forEach(s => {
+      if (s.dataset.section === sectionName) {
+        s.classList.remove('hidden');
+      } else {
+        s.classList.add('hidden');
+      }
+    });
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,11 @@
+# File sensibili
+.claude/settings.local.json
+
+# File binari e documenti Office
+*.docx
+*.pdf
+*.jpg
+*.png
+
+# Sistema macOS
+.DS_Store

@@ -1,0 +1,546 @@
+<title>Ripasso AI Fluency</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;700&display=swap">
+
+<style>
+:root{
+  --bg:#F4F5FA; --surface:#FFFFFF; --surface-2:#EDEFF7;
+  --text:#171B2E; --muted:#5C6480; --border:#DBDFEC;
+  --accent:#3A46C8; --accent-soft:#E6E8FB;
+  --mark:#F5D77E;
+  --good:#1F6E52; --good-bg:#E4F1EA;
+  --bad:#B0402A; --bad-bg:#FAE7E2;
+  --shadow:0 1px 2px rgba(23,27,46,.06),0 8px 24px -16px rgba(23,27,46,.28);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1124; --surface:#161A31; --surface-2:#1E2340;
+    --text:#E7EAF6; --muted:#9AA2C2; --border:#2B3155;
+    --accent:#8E97F2; --accent-soft:#232949;
+    --mark:#C9A244;
+    --good:#7BC9A4; --good-bg:#16301F;
+    --bad:#EE9A83; --bad-bg:#331A16;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1124; --surface:#161A31; --surface-2:#1E2340;
+  --text:#E7EAF6; --muted:#9AA2C2; --border:#2B3155;
+  --accent:#8E97F2; --accent-soft:#232949;
+  --mark:#C9A244;
+  --good:#7BC9A4; --good-bg:#16301F;
+  --bad:#EE9A83; --bad-bg:#331A16;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:"Source Sans 3",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:17px; line-height:1.62; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:50rem; margin:0 auto; padding:0 1.25rem 5rem}
+
+/* ---------- barra di navigazione ---------- */
+.bar{
+  position:sticky; top:0; z-index:20;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.bar-in{
+  max-width:50rem; margin:0 auto; padding:.5rem 1.25rem;
+  display:flex; gap:.4rem; overflow-x:auto; scrollbar-width:none;
+}
+.bar-in::-webkit-scrollbar{display:none}
+.bar a{
+  flex:0 0 auto; text-decoration:none; color:var(--muted);
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.72rem;
+  letter-spacing:.04em; padding:.3rem .55rem; border-radius:5px; white-space:nowrap;
+}
+.bar a:hover,.bar a:focus-visible{background:var(--accent-soft); color:var(--accent)}
+
+/* ---------- testata ---------- */
+header.hero{padding:3.25rem 0 2rem}
+.eyebrow{
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.72rem;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin:0 0 .9rem;
+}
+h1{
+  font-family:"Zilla Slab",Georgia,serif; font-weight:700;
+  font-size:clamp(2.1rem,7vw,3.1rem); line-height:1.08; margin:0 0 .75rem;
+  text-wrap:balance; letter-spacing:-.015em;
+}
+.dek{font-size:1.06rem; color:var(--muted); margin:0; max-width:34rem}
+
+/* ---------- sezioni ---------- */
+section{padding-top:2.75rem; scroll-margin-top:3.5rem}
+h2{
+  font-family:"Zilla Slab",Georgia,serif; font-weight:600;
+  font-size:1.55rem; line-height:1.2; margin:0 0 1rem; text-wrap:balance;
+  display:flex; align-items:baseline; gap:.65rem;
+}
+h2 .num{
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.78rem;
+  color:var(--accent); font-weight:700; flex:0 0 auto;
+}
+h3{
+  font-family:"Zilla Slab",Georgia,serif; font-weight:600;
+  font-size:1.12rem; margin:1.9rem 0 .6rem; text-wrap:balance;
+}
+p{margin:0 0 1rem}
+.lede{font-size:1.02rem}
+
+/* ---------- evidenziatore ---------- */
+mark, .hl{
+  background:linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 94%, transparent 94%);
+  color:inherit; padding:0 .1em; border-radius:1px;
+}
+
+/* ---------- riquadri ---------- */
+.card{
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:1.15rem 1.25rem; box-shadow:var(--shadow); margin:1.1rem 0;
+}
+.def{
+  background:var(--surface); border:1px solid var(--border);
+  border-left:4px solid var(--accent); border-radius:8px;
+  padding:1.15rem 1.3rem; margin:1.2rem 0; box-shadow:var(--shadow);
+}
+.def .big{
+  font-family:"Zilla Slab",Georgia,serif; font-size:1.3rem; line-height:1.35;
+  font-weight:600; margin:0;
+}
+.warn{
+  background:var(--bad-bg); border:1px solid color-mix(in srgb,var(--bad) 32%,transparent);
+  border-radius:8px; padding:.85rem 1.1rem; margin:1.1rem 0; font-size:.97rem;
+}
+.warn strong{color:var(--bad)}
+.tip{
+  background:var(--accent-soft); border-radius:8px;
+  padding:.85rem 1.1rem; margin:1.1rem 0; font-size:.97rem;
+}
+
+/* ---------- tabelle ---------- */
+.tw{overflow-x:auto; margin:1.1rem 0; border:1px solid var(--border); border-radius:10px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; min-width:31rem; font-size:.95rem}
+th,td{text-align:left; padding:.7rem .85rem; border-bottom:1px solid var(--border); vertical-align:top}
+thead th{
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.68rem;
+  letter-spacing:.09em; text-transform:uppercase; color:var(--muted);
+  background:var(--surface-2); border-bottom:1px solid var(--border); font-weight:700;
+}
+tbody tr:last-child td{border-bottom:none}
+td strong{font-weight:700}
+td.yes{color:var(--good)} td.no{color:var(--bad)}
+
+/* ---------- le 4 D ---------- */
+.dgrid{display:grid; gap:.9rem; grid-template-columns:1fr; margin:1.2rem 0}
+@media(min-width:38rem){.dgrid{grid-template-columns:1fr 1fr}}
+.d{
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:1rem 1.1rem; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:.45rem;
+}
+.d .letter{
+  font-family:"Zilla Slab",Georgia,serif; font-size:2.3rem; font-weight:700;
+  line-height:1; color:var(--accent);
+}
+.d .name{font-family:"Zilla Slab",Georgia,serif; font-weight:600; font-size:1.05rem; margin:0}
+.d .what{font-size:.9rem; color:var(--muted); margin:0}
+.d ol{
+  margin:.35rem 0 0; padding:0; list-style:none;
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.78rem; line-height:1.9;
+}
+.d ol li{border-top:1px dotted var(--border); padding-top:.15rem}
+
+/* ---------- loop ---------- */
+.loop{
+  display:flex; flex-wrap:wrap; align-items:center; gap:.5rem;
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.8rem;
+  margin:1.1rem 0; justify-content:center;
+}
+.loop span{
+  background:var(--surface); border:1px solid var(--border);
+  padding:.4rem .7rem; border-radius:999px;
+}
+.loop span.k{background:var(--accent); color:#fff; border-color:var(--accent)}
+.loop i{color:var(--muted); font-style:normal}
+
+/* ---------- auto-verifica ---------- */
+.qhead{display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap}
+button.toggle{
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.72rem;
+  letter-spacing:.05em; background:var(--surface); color:var(--text);
+  border:1px solid var(--border); border-radius:6px; padding:.4rem .7rem; cursor:pointer;
+}
+button.toggle:hover{border-color:var(--accent); color:var(--accent)}
+button.toggle:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+ol.quiz{list-style:none; counter-reset:q; margin:1.1rem 0 0; padding:0; display:flex; flex-direction:column; gap:.55rem}
+ol.quiz>li{counter-increment:q}
+details.q{
+  background:var(--surface); border:1px solid var(--border); border-radius:9px;
+  box-shadow:var(--shadow); overflow:hidden;
+}
+details.q summary{
+  cursor:pointer; list-style:none; padding:.75rem .95rem .75rem 2.65rem;
+  position:relative; font-weight:600; font-size:.97rem;
+}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::before{
+  content:counter(q); position:absolute; left:.8rem; top:.78rem;
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.72rem;
+  color:var(--accent); font-weight:700;
+}
+details.q summary:hover{background:var(--surface-2)}
+details.q summary:focus-visible{outline:2px solid var(--accent); outline-offset:-2px}
+details.q .a{
+  padding:.1rem .95rem .85rem 2.65rem; color:var(--good); font-weight:600; font-size:.97rem;
+}
+details.q[open] summary{background:var(--surface-2)}
+
+/* ---------- riepilogo lampo ---------- */
+.flash{
+  background:var(--surface); border:2px solid var(--accent); border-radius:12px;
+  padding:1.3rem 1.4rem; margin:1.2rem 0; box-shadow:var(--shadow);
+}
+.flash h3{margin:0 0 .9rem; font-size:1rem}
+.flash dl{margin:0; display:flex; flex-direction:column; gap:.75rem}
+.flash dt{
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:.68rem;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:.15rem;
+}
+.flash dd{margin:0; font-size:.98rem; line-height:1.5}
+.flash dd b{font-family:"Zilla Slab",Georgia,serif}
+
+footer{
+  margin-top:3.5rem; padding-top:1.4rem; border-top:1px solid var(--border);
+  color:var(--muted); font-size:.9rem;
+}
+footer a{color:var(--accent)}
+.inbocca{
+  font-family:"Zilla Slab",Georgia,serif; font-size:1.35rem; font-weight:600;
+  color:var(--text); margin:0 0 .6rem;
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+
+<nav class="bar"><div class="bar-in">
+  <a href="#def">01 · Definizione</a>
+  <a href="#modi">02 · Modalità</a>
+  <a href="#quattro">03 · Le 4 D</a>
+  <a href="#loop">04 · Il loop</a>
+  <a href="#come">05 · Come funziona</a>
+  <a href="#prompt">06 · Prompt</a>
+  <a href="#trappole">07 · Trappole</a>
+  <a href="#test">08 · Auto-test</a>
+  <a href="#lampo">09 · Riepilogo</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">Anthropic · AI Fluency: Framework &amp; Foundations</p>
+  <h1>Ripasso per il quiz</h1>
+  <p class="dek">Tutto quello che serve per il quiz finale e la certificazione: le definizioni esatte,
+  le tre modalità, le quattro competenze con le loro sotto-componenti, le trappole tipiche
+  e sedici domande per auto-verificarti.</p>
+</header>
+
+<!-- 01 -->
+<section id="def">
+  <h2><span class="num">01</span> La definizione</h2>
+  <p class="lede">È la domanda più probabile in assoluto. Impara a memoria i quattro aggettivi.</p>
+  <div class="def">
+    <p class="big">AI Fluency = la capacità di lavorare con i sistemi di AI in modo
+    <mark>efficace, efficiente, etico e sicuro</mark>.</p>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Aggettivo</th><th>Significato</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Efficace</strong><br><span style="color:var(--muted)">effective</span></td><td>Ottieni davvero il risultato che volevi</td></tr>
+      <tr><td><strong>Efficiente</strong><br><span style="color:var(--muted)">efficient</span></td><td>Ci arrivi con uno sforzo ragionevole, senza sprechi</td></tr>
+      <tr><td><strong>Etico</strong><br><span style="color:var(--muted)">ethical</span></td><td>Rispetti persone, diritti, onestà, trasparenza</td></tr>
+      <tr><td><strong>Sicuro</strong><br><span style="color:var(--muted)">safe</span></td><td>Non crei danni, proteggi dati e informazioni sensibili</td></tr>
+    </tbody>
+  </table></div>
+  <div class="warn"><strong>Trappola.</strong> Non è «veloce», non è «economico», non è «creativo».
+  E non richiede competenze tecniche: il framework è <em>indipendente dalla tecnologia</em> e vale
+  per qualsiasi sistema di AI, non solo per Claude.</div>
+</section>
+
+<!-- 02 -->
+<section id="modi">
+  <h2><span class="num">02</span> Le tre modalità di interazione</h2>
+  <p>Nel quiz ti danno uno scenario e devi riconoscere quale sia.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Modalità</th><th>Cos'è</th><th>Esempio</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Automation</strong></td><td>Dai un compito preciso, l'AI lo esegue. Tu comandi, lei fa.</td><td>«Traduci questo testo in francese»</td></tr>
+      <tr><td><strong>Augmentation</strong></td><td>Tu e l'AI ragionate <strong>insieme</strong>, come partner di pensiero. Botta e risposta.</td><td>«Aiutami a capire che prezzo mettere: ragioniamoci insieme»</td></tr>
+      <tr><td><strong>Agency</strong></td><td><strong>Configuri</strong> l'AI perché agisca per conto tuo su compiti <strong>futuri</strong> che <strong>non supervisionerai</strong> uno per uno.</td><td>Crei una skill o un progetto con istruzioni permanenti che lavorano da soli</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">
+    <strong>Il discrimine di Agency</strong> → configurazione + compiti futuri + assenza di supervisione diretta.
+    Se c'è supervisione passo-passo, <em>non</em> è Agency.<br>
+    <strong>Il discrimine di Augmentation</strong> → si pensa <em>insieme</em>, non è un semplice «fammi questo».
+  </div>
+</section>
+
+<!-- 03 -->
+<section id="quattro">
+  <h2><span class="num">03</span> Le quattro competenze — le 4 D</h2>
+  <div class="warn"><strong>Trappola importante.</strong> Non sono quattro <em>fasi in sequenza rigida</em>:
+  sono quattro <strong>competenze interconnesse</strong> che si intrecciano di continuo. Se una risposta dice
+  «un processo lineare in quattro passi obbligatori», quasi sicuramente è quella sbagliata.</div>
+
+  <div class="dgrid">
+    <div class="d">
+      <span class="letter">D</span>
+      <p class="name">Delegation</p>
+      <p class="what">Decidere <em>cosa</em> affidare all'AI, cosa tenere per te, cosa fare insieme.</p>
+      <ol><li>Problem awareness</li><li>Platform awareness</li><li>Task delegation</li></ol>
+    </div>
+    <div class="d">
+      <span class="letter">D</span>
+      <p class="name">Description</p>
+      <p class="what">Comunicare con chiarezza cosa vuoi e come lo vuoi.</p>
+      <ol><li>Product description</li><li>Process description</li><li>Performance description</li></ol>
+    </div>
+    <div class="d">
+      <span class="letter">D</span>
+      <p class="name">Discernment</p>
+      <p class="what">Valutare con occhio critico il risultato, il ragionamento e il comportamento.</p>
+      <ol><li>Product discernment</li><li>Process discernment</li><li>Performance discernment</li></ol>
+    </div>
+    <div class="d">
+      <span class="letter">D</span>
+      <p class="name">Diligence</p>
+      <p class="what">Usare l'AI in modo responsabile e prendersi la responsabilità del risultato.</p>
+      <ol><li>Creation diligence</li><li>Transparency diligence</li><li>Deployment diligence</li></ol>
+    </div>
+  </div>
+
+  <h3>Delegation — decidere cosa affidare all'AI</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Sotto-componente</th><th>Cosa significa</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Problem awareness</strong></td><td>Capire davvero <em>qual è il problema</em> e l'obiettivo reale, prima ancora di aprire l'AI</td></tr>
+      <tr><td><strong>Platform awareness</strong></td><td>Conoscere capacità e <strong>limiti</strong> dello strumento che stai usando</td></tr>
+      <tr><td><strong>Task delegation</strong></td><td>Dividere il lavoro: quali pezzi all'AI, quali a te, quali in collaborazione</td></tr>
+    </tbody>
+  </table></div>
+  <p style="color:var(--muted); font-size:.95rem">Delegation include anche il <strong>decidere di non usare l'AI</strong>.
+  Anche quella è una competenza.</p>
+
+  <h3>Description — comunicare bene cosa vuoi</h3>
+  <p><mark>Input vago → output vago.</mark></p>
+  <div class="tw"><table>
+    <thead><tr><th>Sotto-componente</th><th>Cosa descrivi</th><th>La domanda</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Product</strong></td><td>Il <strong>risultato</strong>: formato, lunghezza, tono, struttura, vincoli</td><td><em>Che cosa deve produrre?</em></td></tr>
+      <tr><td><strong>Process</strong></td><td>Il <strong>metodo</strong>: i passaggi, l'approccio, «prima X poi Y», «ragiona step by step»</td><td><em>Come deve arrivarci?</em></td></tr>
+      <tr><td><strong>Performance</strong></td><td>Il <strong>comportamento</strong>: ruolo, stile, «fammi prima domande», «sii sintetico», «contraddicimi»</td><td><em>Come deve comportarsi con me?</em></td></tr>
+    </tbody>
+  </table></div>
+  <div class="card">
+    <p style="margin:0 0 .5rem; font-family:'JetBrains Mono',monospace; font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)">Un esempio che le contiene tutte e tre</p>
+    <p style="margin:0">«Sei un consulente commerciale svizzero <em style="color:var(--accent)">(performance: ruolo)</em>.
+    Prima di scrivere, fammi tre domande per capire il contesto <em style="color:var(--accent)">(performance: comportamento)</em>.
+    Poi analizza i dati mese per mese e solo dopo trai le conclusioni <em style="color:var(--accent)">(process)</em>.
+    Alla fine dammi una tabella di massimo 10 righe in italiano <em style="color:var(--accent)">(product)</em>.»</p>
+  </div>
+
+  <h3>Discernment — valutare con occhio critico</h3>
+  <p>Le tre discernment rispecchiano <em>esattamente</em> le tre description.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Sotto-componente</th><th>Cosa valuti</th><th>Cosa scopri</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Product</strong></td><td>La <strong>qualità dell'output</strong>: accuratezza, pertinenza, coerenza</td><td>Una data sbagliata, una citazione inventata, un calcolo errato</td></tr>
+      <tr><td><strong>Process</strong></td><td>Il <strong>ragionamento</strong>: come ci è arrivata</td><td>Un salto logico, un passaggio saltato, un'assunzione non dichiarata</td></tr>
+      <tr><td><strong>Performance</strong></td><td>Il <strong>comportamento</strong> nell'interazione</td><td>È troppo compiacente, è uscita dal ruolo, è prolissa, non ti sfida mai</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Diligence — essere responsabile</h3>
+  <p>La D che si dimentica di più. Anche lei ha tre sotto-componenti, e si distinguono per <em>quando</em> agiscono.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Sotto-componente</th><th>Quando</th><th>Cosa significa</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Creation</strong></td><td><strong>Prima</strong> che l'AI generi</td><td>Sto usando il sistema giusto, con i dati giusti, nel contesto giusto? Posso davvero incollare qui questi dati?</td></tr>
+      <tr><td><strong>Transparency</strong></td><td><strong>Quando conta</strong></td><td>Essere onesti sul ruolo che l'AI ha avuto nel lavoro, e dichiararlo quando è rilevante</td></tr>
+      <tr><td><strong>Deployment</strong></td><td><strong>Dopo</strong>, quando il lavoro esce</td><td>Ti prendi la <strong>piena responsabilità</strong> di ciò che pubblichi. «L'ha scritto l'AI» non riduce la tua responsabilità</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">Frase da ricordare: <mark>la responsabilità finale resta sempre umana.</mark></div>
+</section>
+
+<!-- 04 -->
+<section id="loop">
+  <h2><span class="num">04</span> Il loop Description ↔ Discernment</h2>
+  <p>Domanda quasi certa. Il discernment <strong>rientra direttamente</strong> nella description:
+  ogni giro di valutazione rende più precisa la richiesta successiva. È qui che la fluency
+  <strong>si accumula</strong>. È un <strong>ciclo iterativo</strong>, non un colpo solo.</p>
+  <div class="loop">
+    <span class="k">descrivi</span><i>→</i>
+    <span>l'AI produce</span><i>→</i>
+    <span class="k">valuti</span><i>→</i>
+    <span>raffini la descrizione</span><i>→</i>
+    <span>l'AI rifà</span><i>↺</i>
+  </div>
+</section>
+
+<!-- 05 -->
+<section id="come">
+  <h2><span class="num">05</span> Come funziona davvero l'AI generativa</h2>
+  <div class="card">
+    <ul style="margin:0; padding-left:1.15rem; display:flex; flex-direction:column; gap:.55rem">
+      <li>Claude <mark>prevede il testo più plausibile</mark>, non necessariamente quello <strong>vero</strong>.</li>
+      <li>È <strong>non deterministica</strong>: la stessa domanda può dare risposte diverse. Non è un difetto.</li>
+      <li>Può <strong>allucinare</strong>: inventare numeri, date, fonti e citazioni, con tono sicurissimo.
+          Per questo si verificano <strong>sempre</strong> numeri, date, nomi e citazioni.</li>
+      <li>Non ha memoria fra conversazioni diverse, se non gliela dai tu: contesto, progetti, istruzioni.</li>
+      <li><strong>Il contesto è tutto</strong>: più contesto rilevante dai, meglio lavora.</li>
+      <li><strong>Non è una fonte di verità</strong>: è un collaboratore da verificare.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 06 -->
+<section id="prompt">
+  <h2><span class="num">06</span> Anatomia di un buon prompt</h2>
+  <p><mark>Specifico + Contesto + Ruolo + Formato + Esempio</mark></p>
+  <div class="tw"><table>
+    <thead><tr><th>Ingrediente</th><th>Perché</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Specificità</strong></td><td>Elimina l'ambiguità: «scrivi un'email» → «scrivi un'email di 5 righe a un cliente che ha ritardato il pagamento»</td></tr>
+      <tr><td><strong>Contesto</strong></td><td>Chi sei, per chi è, cosa è già successo, quali vincoli ci sono</td></tr>
+      <tr><td><strong>Ruolo</strong></td><td>«Sei un…» orienta il registro e le competenze richiamate</td></tr>
+      <tr><td><strong>Formato</strong></td><td>Tabella, elenco, lunghezza, lingua, tono</td></tr>
+      <tr><td><strong>Esempio</strong></td><td>Mostrare un modello di output vale più di dieci righe di spiegazione</td></tr>
+    </tbody>
+  </table></div>
+  <p>E poi: <strong>itera</strong>. Il primo output è una bozza, non il risultato.</p>
+</section>
+
+<!-- 07 -->
+<section id="trappole">
+  <h2><span class="num">07</span> Le trappole più frequenti</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Sembra giusta, ma è sbagliata</th><th>La verità del framework</th></tr></thead>
+    <tbody>
+      <tr><td class="no">«AI Fluency = saper scrivere prompt»</td><td class="yes">È molto più ampio: delegare, descrivere, valutare, essere responsabili</td></tr>
+      <tr><td class="no">«Serve saper programmare»</td><td class="yes">È indipendente dalla tecnologia, non richiede competenze tecniche</td></tr>
+      <tr><td class="no">«Le 4 D sono 4 passi in sequenza»</td><td class="yes">Sono competenze interconnesse, si intrecciano</td></tr>
+      <tr><td class="no">«Verifichi solo se il risultato sembra strano»</td><td class="yes">Verifichi sempre, soprattutto fatti, numeri, date e fonti</td></tr>
+      <tr><td class="no">«Se l'AI sbaglia la colpa è dello strumento»</td><td class="yes">Deployment diligence: la responsabilità di ciò che pubblichi è tua</td></tr>
+      <tr><td class="no">«Agency = l'AI fa un compito al posto tuo»</td><td class="yes">Quella è Automation. Agency = la configuri per compiti futuri non supervisionati</td></tr>
+      <tr><td class="no">«Augmentation = l'AI ti aiuta»</td><td class="yes">Troppo generico: è pensare insieme, collaborazione bidirezionale</td></tr>
+      <tr><td class="no">«Il framework vale solo per Claude»</td><td class="yes">Vale per qualsiasi sistema di AI</td></tr>
+      <tr><td class="no">«Trasparenza = dichiarare tutto, sempre, ovunque»</td><td class="yes">Essere onesti quando conta, quando è rilevante</td></tr>
+      <tr><td class="no">«Discernment = controllare l'output»</td><td class="yes">È output + processo + comportamento: tre sotto-componenti</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Strategia durante il quiz</h3>
+  <div class="card">
+    <ol style="margin:0; padding-left:1.2rem; display:flex; flex-direction:column; gap:.5rem">
+      <li><strong>Leggi tutta la domanda</strong>, soprattutto le negazioni: «Quale <em>non</em> è…», «Tutte tranne…».</li>
+      <li>Se compaiono <strong>product / process / performance</strong>, chiediti: si parla del <strong>risultato</strong>, del <strong>metodo</strong> o del <strong>comportamento</strong>?</li>
+      <li>Se è uno <strong>scenario</strong>, chiediti prima: Automation, Augmentation o Agency?</li>
+      <li>Le risposte <strong>assolute</strong> («sempre», «mai», «solo») sono spesso sbagliate. Tranne quando si parla di <strong>responsabilità umana</strong> e di <strong>verificare i fatti</strong>: lì l'assoluto è giusto.</li>
+      <li>La risposta più <strong>completa e sfumata</strong> di solito è quella corretta: il framework è sfumato, non dogmatico.</li>
+      <li>Non correre. Se una domanda non è chiara, <strong>incollala a Claude</strong> e fattela spiegare.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 08 -->
+<section id="test">
+  <div class="qhead">
+    <h2><span class="num">08</span> Auto-verifica</h2>
+    <button class="toggle" id="all" type="button">MOSTRA TUTTE</button>
+  </div>
+  <p>Rispondi a mente, poi tocca la domanda per scoprire la soluzione.</p>
+  <ol class="quiz" id="quiz">
+    <li><details class="q"><summary>Quali sono i quattro aggettivi nella definizione di AI Fluency?</summary><p class="a">Efficace, efficiente, etico, sicuro.</p></details></li>
+    <li><details class="q"><summary>Quali sono le tre modalità di interazione?</summary><p class="a">Automation, Augmentation, Agency.</p></details></li>
+    <li><details class="q"><summary>In quale modalità configuri l'AI per compiti futuri non supervisionati?</summary><p class="a">Agency.</p></details></li>
+    <li><details class="q"><summary>Le tre sotto-componenti di Delegation?</summary><p class="a">Problem awareness, Platform awareness, Task delegation.</p></details></li>
+    <li><details class="q"><summary>Le tre sotto-componenti di Description?</summary><p class="a">Product, Process e Performance description.</p></details></li>
+    <li><details class="q"><summary>Le tre sotto-componenti di Discernment?</summary><p class="a">Product, Process e Performance discernment.</p></details></li>
+    <li><details class="q"><summary>Le tre sotto-componenti di Diligence?</summary><p class="a">Creation, Transparency e Deployment diligence.</p></details></li>
+    <li><details class="q"><summary>Come si chiama il ciclo iterativo fra descrivere e valutare?</summary><p class="a">Il loop Description ↔ Discernment.</p></details></li>
+    <li><details class="q"><summary>Chi è responsabile di un output AI pubblicato?</summary><p class="a">Sempre l'essere umano: deployment diligence.</p></details></li>
+    <li><details class="q"><summary>«Ragiona passo per passo prima di rispondere» è quale tipo di description?</summary><p class="a">Process description.</p></details></li>
+    <li><details class="q"><summary>«Sii conciso e fammi prima due domande» è quale tipo?</summary><p class="a">Performance description.</p></details></li>
+    <li><details class="q"><summary>«Dammi una tabella di 5 righe in italiano» è quale tipo?</summary><p class="a">Product description.</p></details></li>
+    <li><details class="q"><summary>Accorgersi che l'AI ha inventato una fonte è quale discernment?</summary><p class="a">Product discernment.</p></details></li>
+    <li><details class="q"><summary>Accorgersi che ha saltato un passaggio logico?</summary><p class="a">Process discernment.</p></details></li>
+    <li><details class="q"><summary>Accorgersi che è troppo compiacente e non ti contraddice mai?</summary><p class="a">Performance discernment.</p></details></li>
+    <li><details class="q"><summary>«Posso incollare qui questi dati dei clienti?» è quale diligence?</summary><p class="a">Creation diligence.</p></details></li>
+  </ol>
+</section>
+
+<!-- 09 -->
+<section id="lampo">
+  <h2><span class="num">09</span> Riepilogo lampo</h2>
+  <p>Trenta secondi, appena prima di cliccare «inizia».</p>
+  <div class="flash">
+    <dl>
+      <div>
+        <dt>AI Fluency</dt>
+        <dd><b>efficace · efficiente · etico · sicuro</b></dd>
+      </div>
+      <div>
+        <dt>Modalità</dt>
+        <dd><b>Automation</b> esegue · <b>Augmentation</b> pensiamo insieme · <b>Agency</b> configurata per il futuro</dd>
+      </div>
+      <div>
+        <dt>Le 4 D</dt>
+        <dd>
+          <b>Delegation</b> → Problem · Platform · Task<br>
+          <b>Description</b> → Product · Process · Performance<br>
+          <b>Discernment</b> → Product · Process · Performance<br>
+          <b>Diligence</b> → Creation · Transparency · Deployment
+        </dd>
+      </div>
+      <div>
+        <dt>Il loop</dt>
+        <dd>descrivi → valuta → raffina → ripeti</dd>
+      </div>
+      <div>
+        <dt>Regola d'oro</dt>
+        <dd><mark>la responsabilità finale è sempre umana</mark></dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <p class="inbocca">In bocca al lupo, Chrystelle 🍀</p>
+  <p>Corso: <a href="https://anthropic.skilljar.com/ai-fluency-framework-foundations">AI Fluency: Framework &amp; Foundations</a>,
+  sviluppato da Anthropic con i professori Rick Dakan (Ringling College of Art and Design)
+  e Joseph Feller (University College Cork).</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  var btn = document.getElementById('all');
+  var qs = Array.prototype.slice.call(document.querySelectorAll('#quiz details'));
+  function sync(){
+    var allOpen = qs.every(function(d){ return d.open; });
+    btn.textContent = allOpen ? 'NASCONDI TUTTE' : 'MOSTRA TUTTE';
+  }
+  btn.addEventListener('click', function(){
+    var allOpen = qs.every(function(d){ return d.open; });
+    qs.forEach(function(d){ d.open = !allOpen; });
+    sync();
+  });
+  qs.forEach(function(d){ d.addEventListener('toggle', sync); });
+  sync();
+})();
+</script>
